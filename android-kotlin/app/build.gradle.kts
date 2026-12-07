@@ -6,8 +6,7 @@ plugins {
 android {
     namespace = "com.chea.attendancesystem"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
+        version = release(37) {
         }
     }
 
@@ -55,4 +54,31 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+// Lifecycle
+   implementation(libs.androidx.lifecycle.viewmodel.compose) // 2.11.1
+   implementation(libs.androidx.lifecycle.runtime.compose)   // 2.11.1
+
+   // Navigation
+   implementation(libs.androidx.navigation.compose)           // 2.10.2
+
+   // DataStore
+   implementation(libs.androidx.datastore.preferences)        // 1.3.0
+
+   // Compose
+   implementation(libs.androidx.material.icons.extended)     // Compose BOM
+
+   // Koin
+
+   implementation(platform(libs.koin.bom))                   // 4.2.2
+   implementation(libs.koin.android)
+   implementation(libs.koin.compose)
+   // Retrofit
+   implementation(libs.retrofit)                             // 3.0.0
+   implementation(libs.retrofit.gson)
+
+   // OkHttp
+   implementation(platform(libs.okhttp.bom))                 // 5.5.1
+   implementation(libs.okhttp)
+   implementation(libs.okhttp.logging)
 }
