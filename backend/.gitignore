@@ -1,0 +1,19 @@
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# build output
+/bin/
+/tmp/
+*.exe
+*.test
+*.out
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# make mod leftovers
+*.bak
