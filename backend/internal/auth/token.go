@@ -22,7 +22,7 @@ func NewToken(secret []byte, userID uuid.UUID, role string) (string, error) {
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(15 * time.Minute)),
 		},
 	}
-	return jwt.NewWithClaims(jwt.SigningMethodES256, claims).SignedString(secret)
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
 }
 
 func ParseToken(secret []byte, tokenStr string) (*Claims, error) {

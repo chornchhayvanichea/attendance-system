@@ -6,9 +6,9 @@ import (
 	"log"
 	"net/http"
 
-	"chat/internal/database"
-	"chat/internal/platform/config"
-	"chat/internal/server"
+	"github.com/chornchhayvanichea/attendance-system/internal/database"
+	"github.com/chornchhayvanichea/attendance-system/internal/platform/config"
+	"github.com/chornchhayvanichea/attendance-system/internal/server"
 )
 
 func main() {
