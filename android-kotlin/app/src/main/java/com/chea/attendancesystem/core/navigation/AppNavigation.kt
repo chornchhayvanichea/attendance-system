@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.chea.attendancesystem.feature.auth.LoginScreen
+import com.chea.attendancesystem.feature.auth.RegisterScreen
 
 @Composable
 fun AppNavigation() {
@@ -15,6 +16,13 @@ fun AppNavigation() {
         composable(Route.Login.route) {
             LoginScreen(
                 onLoggedIn = {
+                    navController.navigate(Route.Overview.route) {
+                        popUpTo(Route.Login.route) { inclusive = true }
+                    }
+                },
+            )
+            RegisterScreen(
+                onRegister = {
                     navController.navigate(Route.Overview.route) {
                         popUpTo(Route.Login.route) { inclusive = true }
                     }
