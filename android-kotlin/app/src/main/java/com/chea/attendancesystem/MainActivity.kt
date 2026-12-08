@@ -40,9 +40,10 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 @Composable
 fun GreetingPreview() {
     AttendancesystemTheme {
-        Greeting("Android")
+        Greeting("testtttt cmiit")
     }
 }
+
 // TODO: create architecture structure later
 // feature/
 //├── auth/
