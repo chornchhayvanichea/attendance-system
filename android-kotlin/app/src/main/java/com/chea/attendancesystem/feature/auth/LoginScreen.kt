@@ -79,7 +79,8 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegisterClick: () ->Unit) {
             },
             modifier = Modifier
                 .fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            shape = RoundedCornerShape(0.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -99,7 +100,8 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegisterClick: () ->Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation()
+            visualTransformation = PasswordVisualTransformation(),
+            shape = RoundedCornerShape(0.dp)
         )
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -110,7 +112,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegisterClick: () ->Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         ) {
             Text(
                 text = "Sign in as teacher",
@@ -126,7 +128,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegisterClick: () ->Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         ) {
             Text(
                 text = "Register",

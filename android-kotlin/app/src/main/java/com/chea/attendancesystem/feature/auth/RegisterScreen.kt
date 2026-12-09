@@ -66,7 +66,8 @@ fun RegisterScreen(onRegister: () -> Unit, onSignInClick: () -> Unit) {
                 Text("Enter your full name", fontSize = 12.sp)
             },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            shape = RoundedCornerShape(0.dp)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -88,7 +89,8 @@ fun RegisterScreen(onRegister: () -> Unit, onSignInClick: () -> Unit) {
                 Text("name@school.edu", fontSize = 12.sp)
             },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            shape = RoundedCornerShape(0.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -110,7 +112,8 @@ fun RegisterScreen(onRegister: () -> Unit, onSignInClick: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation()
+            visualTransformation = PasswordVisualTransformation(),
+            shape = RoundedCornerShape(0.dp)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -133,7 +136,8 @@ fun RegisterScreen(onRegister: () -> Unit, onSignInClick: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation()
+            visualTransformation = PasswordVisualTransformation(),
+            shape = RoundedCornerShape(0.dp)
         )
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -144,7 +148,7 @@ fun RegisterScreen(onRegister: () -> Unit, onSignInClick: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            shape = RoundedCornerShape(8.dp)
+            shape = RoundedCornerShape(0.dp)
         ) {
             Text(
                 text = "Create account",
