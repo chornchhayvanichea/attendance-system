@@ -12,23 +12,46 @@ import com.chea.attendancesystem.feature.auth.RegisterScreen
 fun AppNavigation() {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = Route.Login.route) {
+    NavHost(
+        navController = navController,
+        startDestination = Route.Login.route
+    ) {
+
+        // 1. Login screen
         composable(Route.Login.route) {
             LoginScreen(
                 onLoggedIn = {
                     navController.navigate(Route.Overview.route) {
-                        popUpTo(Route.Login.route) { inclusive = true }
+                        popUpTo(Route.Login.route) {
+                            inclusive = true
+                        }
                     }
                 },
+                onRegisterClick = {
+                    navController.navigate(Route.Register.route)
+                }
             )
+        }
+
+        // 2. Register screen
+        composable(Route.Register.route) {
             RegisterScreen(
                 onRegister = {
                     navController.navigate(Route.Overview.route) {
-                        popUpTo(Route.Login.route) { inclusive = true }
+                        popUpTo(Route.Register.route) {
+                            inclusive = true
+                        }
                     }
                 },
+                onSignInClick = {
+                    navController.popBackStack()
+                }
             )
         }
-        composable(Route.Overview.route) { Text("Overview") }
+
+        // 3. Overview screen
+        composable(Route.Overview.route) {
+            Text("Overview")
+        }
     }
 }
