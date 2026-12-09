@@ -28,7 +28,7 @@ func main() {
 
 	// register routes
 	router := server.Router(pool)
-	fmt.Println("Server running at Port :8000")
+	fmt.Println("Server running at Port :" + cfg.Port)
 
 	// serve the http server
 	if err := http.ListenAndServe(":"+cfg.Port, router); err != nil {
