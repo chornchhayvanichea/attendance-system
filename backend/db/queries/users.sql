@@ -5,10 +5,14 @@ INSERT INTO users (
 RETURNING *;
 
 -- name: GetOneUser :one
-SELECT id, username, password, role, email, full_name, created_at, updated_at
+SELECT
+    id, username, password_hash, role, email, full_name, created_at, updated_at
 FROM users
-WHERE id = $1
-;
+WHERE id = $1;
 
 -- name: GetUserByLogin :one
+SELECT * FROM users
 WHERE username = sqlc.arg(login) OR email = sqlc.arg(login);
+
+-- name: GetAllUsers :many
+SELECT * FROM users;

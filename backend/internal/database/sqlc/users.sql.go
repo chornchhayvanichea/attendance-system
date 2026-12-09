@@ -7,34 +7,49 @@ package sqlc
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (email, password_hash)
-VALUES ($1, $2)
-RETURNING id, name, email, password_hash, created_at
+INSERT INTO users (
+    username, password_hash, role, email, full_name
+) VALUES ($1, $2, $3, $4, $5)
+RETURNING id, username, password_hash, role, email, full_name, created_at, updated_at
 `
 
 type CreateUserParams struct {
-	Email        string
+	Username     string
 	PasswordHash string
+	Role         UserRole
+	Email        string
+	FullName     string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, createUser, arg.Email, arg.PasswordHash)
+	row := q.db.QueryRow(ctx, createUser,
+		arg.Username,
+		arg.PasswordHash,
+		arg.Role,
+		arg.Email,
+		arg.FullName,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,
-		&i.Name,
-		&i.Email,
+		&i.Username,
 		&i.PasswordHash,
+		&i.Role,
+		&i.Email,
+		&i.FullName,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
 
 const getAllUsers = `-- name: GetAllUsers :many
-SELECT id, name, email, password_hash, created_at FROM users ORDER BY created_at DESC
+SELECT id, username, password_hash, role, email, full_name, created_at, updated_at FROM users
 `
 
 func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
@@ -48,10 +63,13 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
 		var i User
 		if err := rows.Scan(
 			&i.ID,
-			&i.Name,
-			&i.Email,
+			&i.Username,
 			&i.PasswordHash,
+			&i.Role,
+			&i.Email,
+			&i.FullName,
 			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -63,36 +81,46 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
 	return items, nil
 }
 
-const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, password_hash, created_at FROM users WHERE email = $1
+const getOneUser = `-- name: GetOneUser :one
+SELECT
+    id, username, password_hash, role, email, full_name, created_at, updated_at
+FROM users
+WHERE id = $1
 `
 
-func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
-	row := q.db.QueryRow(ctx, getUserByEmail, email)
+func (q *Queries) GetOneUser(ctx context.Context, id pgtype.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, getOneUser, id)
 	var i User
 	err := row.Scan(
 		&i.ID,
-		&i.Name,
-		&i.Email,
+		&i.Username,
 		&i.PasswordHash,
+		&i.Role,
+		&i.Email,
+		&i.FullName,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
 
-const getUserById = `-- name: GetUserById :one
-SELECT id, name, email, password_hash, created_at FROM users WHERE id = $1
+const getUserByLogin = `-- name: GetUserByLogin :one
+SELECT id, username, password_hash, role, email, full_name, created_at, updated_at FROM users
+WHERE username = $1 OR email = $1
 `
 
-func (q *Queries) GetUserById(ctx context.Context, id int64) (User, error) {
-	row := q.db.QueryRow(ctx, getUserById, id)
+func (q *Queries) GetUserByLogin(ctx context.Context, login string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByLogin, login)
 	var i User
 	err := row.Scan(
 		&i.ID,
-		&i.Name,
-		&i.Email,
+		&i.Username,
 		&i.PasswordHash,
+		&i.Role,
+		&i.Email,
+		&i.FullName,
 		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

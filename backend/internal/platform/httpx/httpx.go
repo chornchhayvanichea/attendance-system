@@ -6,7 +6,7 @@ import (
 	"log"
 	"net/http"
 
-	"chat/internal/platform/apperr"
+	"github.com/chornchhayvanichea/attendance-system/internal/platform/apperr"
 
 	"github.com/go-playground/validator/v10"
 )

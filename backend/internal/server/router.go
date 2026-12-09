@@ -1,9 +1,15 @@
 package server
 
 import (
-	"fmt"
+	"log"
 	"net/http"
 
+	"github.com/chornchhayvanichea/attendance-system/internal/auth"
+	"github.com/chornchhayvanichea/attendance-system/internal/database/sqlc"
+	"github.com/chornchhayvanichea/attendance-system/internal/platform/apperr"
+	"github.com/chornchhayvanichea/attendance-system/internal/platform/config"
+	"github.com/chornchhayvanichea/attendance-system/internal/platform/httpx"
+	"github.com/chornchhayvanichea/attendance-system/internal/user"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -11,11 +17,36 @@ import (
 
 func Router(pool *pgxpool.Pool) chi.Router {
 	r := chi.NewRouter()
-	r.Use(middleware.Logger)
-	r.Get("/", testhello)
-	return r
-}
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatal(err)
+	}
 
-func testhello(w http.ResponseWriter, req *http.Request) {
-	fmt.Fprintln(w, "hello world")
+	queries := sqlc.New(pool)
+	userSvc := user.NewUserService(queries)
+	authSvc := auth.NewAuthService(queries, cfg.JWTSecret)
+
+	userH := user.NewHandler(userSvc)
+	authH := auth.NewHandler(authSvc)
+
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
+		httpx.WriteError(w, apperr.NotFound("route not found"))
+	})
+	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
+		httpx.WriteError(w, &apperr.AppError{
+			Status:  http.StatusMethodNotAllowed,
+			Message: "method not allowed",
+		})
+	})
+
+	r.Post("/register", authH.Register)
+	r.Post("/login", authH.Login)
+
+	r.Group(func(r chi.Router) {
+		r.Use(auth.RequireAuth(cfg.JWTSecret))
+		r.Get("/users", userH.GetAll)
+	})
+	return r
 }

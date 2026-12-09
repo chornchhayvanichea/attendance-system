@@ -24,8 +24,7 @@ OLD := $(shell go list -m)
 mod:
 	@test -n "$(NEW)" || (echo "usage: make mod NEW=github.com/you/newname" && exit 1)
 	go mod edit -module $(NEW)
-	grep -rIl --exclude-dir=.git '$(OLD)' . | xargs sed -i.bak 's#$(OLD)#$(NEW)#g'
-	find . -name '*.bak' -delete
+	grep -rIl --include='*.go' '"$(OLD)/' . | xargs sed -i 's#"$(OLD)/#"$(NEW)/#g'
 	sqlc generate
 	go mod tidy
 	go build ./...
