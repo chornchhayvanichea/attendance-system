@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.chea.attendancesystem.feature.auth.LoginScreen
 import com.chea.attendancesystem.feature.auth.RegisterScreen
+import com.chea.attendancesystem.feature.overview.OverviewScreen
 
 @Composable
 fun AppNavigation() {
@@ -51,7 +52,7 @@ fun AppNavigation() {
 
         // 3. Overview screen
         composable(Route.Overview.route) {
-            Text("Overview")
+            OverviewScreen()
         }
     }
 }
