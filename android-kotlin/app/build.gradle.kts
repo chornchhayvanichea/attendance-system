@@ -9,6 +9,10 @@ android {
         version = release(37) {
         }
     }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "com.chea.attendancesystem"
