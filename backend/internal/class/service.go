@@ -17,11 +17,11 @@ import (
 )
 
 type Service struct {
-	repo Repository
+	queries *sqlc.Queries
 }
 
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo}
+func NewService(queries *sqlc.Queries) *Service {
+	return &Service{queries: queries}
 }
 
 func (s *Service) List(ctx context.Context, claims *auth.Claims) ([]ClassResponse, error) {
@@ -33,13 +33,13 @@ func (s *Service) List(ctx context.Context, claims *auth.Claims) ([]ClassRespons
 	var err error
 	switch claims.Role {
 	case string(sqlc.UserRoleAdmin):
-		rows, err = s.repo.ListClasses(ctx)
+		rows, err = s.queries.ListClasses(ctx)
 	case string(sqlc.UserRoleTeacher):
 		id, parseErr := actorID(claims)
 		if parseErr != nil {
 			return nil, parseErr
 		}
-		rows, err = s.repo.ListClassesByTeacher(ctx, toPgUUID(id))
+		rows, err = s.queries.ListClassesByTeacher(ctx, toPgUUID(id))
 	default:
 		return nil, apperr.Forbidden("forbidden")
 	}
@@ -62,7 +62,7 @@ func (s *Service) Get(ctx context.Context, claims *auth.Claims, rawID string) (C
 	if err != nil {
 		return ClassResponse{}, err
 	}
-	c, err := s.repo.GetClass(ctx, id)
+	c, err := s.queries.GetClass(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ClassResponse{}, apperr.NotFound("class not found")
 	}
@@ -94,7 +94,7 @@ func (s *Service) Create(ctx context.Context, claims *auth.Claims, req ClassRequ
 	if err != nil {
 		return ClassResponse{}, err
 	}
-	c, err := s.repo.CreateClass(ctx, sqlc.CreateClassParams{
+	c, err := s.queries.CreateClass(ctx, sqlc.CreateClassParams{
 		Name:      name,
 		Grade:     grade,
 		TeacherID: teacherID,
@@ -121,7 +121,7 @@ func (s *Service) Update(ctx context.Context, claims *auth.Claims, rawID string,
 	if err != nil {
 		return ClassResponse{}, err
 	}
-	c, err := s.repo.UpdateClass(ctx, sqlc.UpdateClassParams{
+	c, err := s.queries.UpdateClass(ctx, sqlc.UpdateClassParams{
 		ID:        id,
 		Name:      name,
 		Grade:     grade,
@@ -144,7 +144,7 @@ func (s *Service) Delete(ctx context.Context, claims *auth.Claims, rawID string)
 	if err != nil {
 		return err
 	}
-	rows, err := s.repo.DeleteClass(ctx, id)
+	rows, err := s.queries.DeleteClass(ctx, id)
 	if err != nil {
 		return mapDBError(err)
 	}
@@ -162,7 +162,7 @@ func (s *Service) resolveTeacher(ctx context.Context, raw *string) (pgtype.UUID,
 	if err != nil {
 		return pgtype.UUID{}, err
 	}
-	user, err := s.repo.GetUser(ctx, id)
+	user, err := s.queries.GetOneUser(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return pgtype.UUID{}, apperr.BadRequest("teacher not found")
 	}

@@ -25,10 +25,8 @@ func Router(pool *pgxpool.Pool) chi.Router {
 
 	queries := sqlc.New(pool)
 	userSvc := user.NewUserService(queries)
-	authRepo := auth.NewRepository(queries)
-	authSvc := auth.NewAuthService(authRepo, cfg.JWTSecret)
-	classRepo := class.NewRepository(queries)
-	classSvc := class.NewService(classRepo)
+	authSvc := auth.NewAuthService(queries, cfg.JWTSecret)
+	classSvc := class.NewService(queries)
 
 	userH := user.NewHandler(userSvc)
 	authH := auth.NewHandler(authSvc)

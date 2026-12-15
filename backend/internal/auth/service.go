@@ -12,32 +12,29 @@ import (
 )
 
 type AuthService struct {
-	repo   Repository
-	secret []byte
+	queries *sqlc.Queries
+	secret  []byte
 }
 
-func NewAuthService(repo Repository, secret []byte) *AuthService {
+func NewAuthService(queries *sqlc.Queries, secret []byte) *AuthService {
 	return &AuthService{
-		repo:   repo,
-		secret: secret,
+		queries: queries,
+		secret:  secret,
 	}
 }
 
 func (s *AuthService) Register(ctx context.Context, req RegisterRequest) (UserResponse, error) {
-	// create hash
 	hash, err := HashPassword(req.Password)
 	if err != nil {
 		return UserResponse{}, &apperr.AppError{Status: 500, Message: "Server error"}
 	}
-	// create user
-	user, err := s.repo.CreateUser(ctx, sqlc.CreateUserParams{
+	user, err := s.queries.CreateUser(ctx, sqlc.CreateUserParams{
 		Username:     strings.TrimSpace(req.Username),
 		PasswordHash: hash,
 		Role:         sqlc.UserRoleTeacher,
 		Email:        strings.ToLower(strings.TrimSpace(req.Email)),
 		FullName:     strings.TrimSpace(req.FullName),
 	})
-	// handle error
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -45,7 +42,6 @@ func (s *AuthService) Register(ctx context.Context, req RegisterRequest) (UserRe
 		}
 		return UserResponse{}, &apperr.AppError{Status: 500, Message: "Server Error"}
 	}
-	// return
 	return UserResponse{
 		ID:       user.ID.String(),
 		Username: user.Username,
@@ -56,24 +52,20 @@ func (s *AuthService) Register(ctx context.Context, req RegisterRequest) (UserRe
 }
 
 func (s *AuthService) Login(ctx context.Context, req LoginRequest) (TokenResponse, error) {
-	// query the user to compare
-	user, err := s.repo.GetUserByLogin(ctx, strings.TrimSpace(req.Login))
+	user, err := s.queries.GetUserByLogin(ctx, strings.TrimSpace(req.Login))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TokenResponse{}, apperr.NotFound("this email does not exist.")
 	}
 	if err != nil {
 		return TokenResponse{}, &apperr.AppError{Status: 500, Message: "Server error", Err: err}
 	}
-	// compare password
-	if err != nil || !CheckPassword(user.PasswordHash, req.Password) {
+	if !CheckPassword(user.PasswordHash, req.Password) {
 		return TokenResponse{}, apperr.Unauthorized("invalid credentials")
 	}
 
-	// generate new token
 	token, err := NewToken(s.secret, user.ID.Bytes, string(user.Role))
 	if err != nil {
 		return TokenResponse{}, &apperr.AppError{Status: 500, Message: "Server error"}
 	}
-
 	return TokenResponse{Token: token}, nil
 }
