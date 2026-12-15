@@ -22,11 +22,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chea.attendancesystem.core.util.UiState
+import org.koin.compose.viewmodel.koinViewModel
 
 
 @Composable
 fun LoginScreen(onLoggedIn: () -> Unit, onRegisterClick: () ->Unit) {
+    val vm: AuthViewModel = koinViewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val error = (state as? UiState.Error)?.message
+    val loading = state is UiState.Loading
+
+    LaunchedEffect(state) {
+        if (state is UiState.Success) onLoggedIn()
+    }
 
     Column(
         modifier = Modifier
@@ -107,16 +117,25 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegisterClick: () ->Unit) {
 
         Button(
             onClick = {
-                onLoggedIn()
+                vm.login(LoginRequest(login = email.trim(), password = password))
             },
+            enabled = !loading,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
             shape = RoundedCornerShape(0.dp)
         ) {
             Text(
-                text = "Sign in as teacher",
+                text = if (loading) "Signing in..." else "Sign in as teacher",
                 fontSize = 13.sp
+            )
+        }
+        if (error != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = error,
+                fontSize = 12.sp,
+                color = Color(0xFFB3261E)
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
