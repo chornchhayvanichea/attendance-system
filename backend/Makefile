@@ -16,7 +16,7 @@ migrate-status:
 	migrate -database "$$DATABASE_URL" -path db/migrations version
 
 migrate-create:
-	@test -n "$(name)" || (echo "usage: make create name=create_students" && exit 1)
+	@test -n "$(name)" || (echo "usage: make migrate-create name=create_students" && exit 1)
 	migrate create -ext sql -dir db/migrations -seq $(name)
 
 OLD := $(shell go list -m)
