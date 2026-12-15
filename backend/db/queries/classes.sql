@@ -26,6 +26,6 @@ SET
 WHERE id = $1
 RETURNING *;
 
--- name: DeleteClass :exec
+-- name: DeleteClass :execrows
 DELETE FROM classes
 WHERE id = $1;
