@@ -30,9 +30,8 @@ fun AppNavigation() {
 
     fun goToTab(route: String) {
         navController.navigate(route) {
-            popUpTo(Route.Overview.route) { saveState = true }
+            popUpTo(Route.Overview.route)
             launchSingleTop = true
-            restoreState = true
         }
     }
 
