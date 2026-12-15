@@ -1,0 +1,21 @@
+package com.chea.attendancesystem.feature.classes
+
+import retrofit2.HttpException
+
+class ClassRepository(
+    private val api: ClassApi
+) {
+    suspend fun list(): List<ClassDto> = api.list()
+
+    suspend fun create(request: ClassRequest): ClassDto = api.create(request)
+
+    suspend fun update(id: String, request: ClassRequest): ClassDto = api.update(id, request)
+
+    suspend fun delete(id: String) {
+        val response = api.delete(id)
+        if (!response.isSuccessful) throw HttpException(response)
+    }
+
+    suspend fun teachers(): List<UserDto> =
+        api.users().filter { it.role == "teacher" }
+}

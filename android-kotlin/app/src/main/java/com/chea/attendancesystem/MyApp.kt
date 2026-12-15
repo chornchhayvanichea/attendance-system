@@ -4,6 +4,7 @@ import android.app.Application
 import com.chea.attendancesystem.core.network.networkModule
 import com.chea.attendancesystem.core.network.storageModule
 import com.chea.attendancesystem.feature.auth.authModule
+import com.chea.attendancesystem.feature.classes.classModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
@@ -12,7 +13,7 @@ class MyApp : Application() {
         super.onCreate()
         startKoin {
             androidContext(this@MyApp)
-            modules(storageModule, networkModule, authModule)
+            modules(storageModule, networkModule, authModule, classModule)
         }
     }
 }
