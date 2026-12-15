@@ -24,7 +24,8 @@ func Router(pool *pgxpool.Pool) chi.Router {
 
 	queries := sqlc.New(pool)
 	userSvc := user.NewUserService(queries)
-	authSvc := auth.NewAuthService(queries, cfg.JWTSecret)
+	authRepo := auth.NewRepository(queries)
+	authSvc := auth.NewAuthService(authRepo, cfg.JWTSecret)
 
 	userH := user.NewHandler(userSvc)
 	authH := auth.NewHandler(authSvc)
@@ -41,11 +42,14 @@ func Router(pool *pgxpool.Pool) chi.Router {
 		})
 	})
 
+	// dev only, not in MVP
 	r.Post("/register", authH.Register)
-	r.Post("/login", authH.Login)
+
+	r.Post("/auth/login", authH.Login)
 
 	r.Group(func(r chi.Router) {
 		r.Use(auth.RequireAuth(cfg.JWTSecret))
+		// dev only, not in MVP
 		r.Get("/users", userH.GetAll)
 	})
 	return r

@@ -11,16 +11,15 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Di from sqlc or repository
 type AuthService struct {
-	queries *sqlc.Queries
-	secret  []byte
+	repo   Repository
+	secret []byte
 }
 
-func NewAuthService(q *sqlc.Queries, secret []byte) *AuthService {
+func NewAuthService(repo Repository, secret []byte) *AuthService {
 	return &AuthService{
-		queries: q,
-		secret:  secret,
+		repo:   repo,
+		secret: secret,
 	}
 }
 
@@ -31,7 +30,7 @@ func (s *AuthService) Register(ctx context.Context, req RegisterRequest) (UserRe
 		return UserResponse{}, &apperr.AppError{Status: 500, Message: "Server error"}
 	}
 	// create user
-	user, err := s.queries.CreateUser(ctx, sqlc.CreateUserParams{
+	user, err := s.repo.CreateUser(ctx, sqlc.CreateUserParams{
 		Username:     strings.TrimSpace(req.Username),
 		PasswordHash: hash,
 		Role:         sqlc.UserRoleTeacher,
@@ -58,7 +57,7 @@ func (s *AuthService) Register(ctx context.Context, req RegisterRequest) (UserRe
 
 func (s *AuthService) Login(ctx context.Context, req LoginRequest) (TokenResponse, error) {
 	// query the user to compare
-	user, err := s.queries.GetUserByLogin(ctx, strings.TrimSpace(req.Login))
+	user, err := s.repo.GetUserByLogin(ctx, strings.TrimSpace(req.Login))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TokenResponse{}, apperr.NotFound("this email does not exist.")
 	}
