@@ -1,5 +1,6 @@
 package com.chea.attendancesystem.core.network
 
+import com.chea.attendancesystem.BuildConfig
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import org.koin.dsl.module
@@ -11,7 +12,14 @@ val networkModule = module {
         OkHttpClient.Builder()
             .addInterceptor(AuthInterceptor(get()))
             .addInterceptor(
-                HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY)
+                HttpLoggingInterceptor().apply {
+                    level = if (BuildConfig.DEBUG) {
+                        HttpLoggingInterceptor.Level.BODY
+                    } else {
+                        HttpLoggingInterceptor.Level.NONE
+                    }
+                    redactHeader("Authorization")
+                }
             )
             .build()
     }

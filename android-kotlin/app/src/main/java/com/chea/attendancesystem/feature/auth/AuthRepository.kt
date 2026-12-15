@@ -1,21 +1,20 @@
 package com.chea.attendancesystem.feature.auth
 
-import android.util.Log
 import com.chea.attendancesystem.core.datastore.TokenStore
 
-
-class AuthRepository (
+class AuthRepository(
     private val api: AuthApi,
     private val tokenStore: TokenStore
 ) {
     suspend fun login(loginRequest: LoginRequest) {
-        val res = api.login(loginRequest)
-        tokenStore.save(res.token)
+        tokenStore.save(api.login(loginRequest).token)
     }
+
     suspend fun register(registerRequest: RegisterRequest) {
-        val res = api.register(registerRequest)
-        login(LoginRequest(registerRequest.email,registerRequest.password))
+        api.register(registerRequest)
+        login(LoginRequest(login = registerRequest.email, password = registerRequest.password))
     }
+
     suspend fun logout() {
         tokenStore.clear()
     }

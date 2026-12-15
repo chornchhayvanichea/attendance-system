@@ -1,4 +1,5 @@
-package com.chea.attendancesystem.feature.auth// AuthModels.kt
+package com.chea.attendancesystem.feature.auth
+
 import com.google.gson.annotations.SerializedName
 
 // Requests
@@ -10,7 +11,7 @@ data class RegisterRequest(
 )
 
 data class LoginRequest(
-    val email: String,      // username OR email, depending on your backend
+    @SerializedName("login") val login: String,
     val password: String
 )
 

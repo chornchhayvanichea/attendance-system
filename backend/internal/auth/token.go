@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"errors"
 	"time"
 	"uuid"
 
@@ -32,9 +33,13 @@ func ParseToken(secret []byte, tokenStr string) (*Claims, error) {
 			return secret, nil
 		},
 		jwt.WithValidMethods([]string{"HS256"}),
+		jwt.WithExpirationRequired(),
 	)
 	if err != nil {
 		return nil, err
+	}
+	if claims.Subject == "" || claims.Role == "" {
+		return nil, errors.New("token missing user id or role")
 	}
 	return claims, nil
 }
