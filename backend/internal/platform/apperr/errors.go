@@ -34,6 +34,13 @@ func Unauthorized(msg string) *AppError {
 	}
 }
 
+func Forbidden(msg string) *AppError {
+	return &AppError{
+		Status:  http.StatusForbidden,
+		Message: msg,
+	}
+}
+
 func Conflict(msg string) *AppError {
 	return &AppError{
 		Status:  http.StatusConflict,

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/chornchhayvanichea/attendance-system/internal/auth"
+	"github.com/chornchhayvanichea/attendance-system/internal/class"
 	"github.com/chornchhayvanichea/attendance-system/internal/database/sqlc"
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/apperr"
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/config"
@@ -25,9 +26,12 @@ func Router(pool *pgxpool.Pool) chi.Router {
 	queries := sqlc.New(pool)
 	userSvc := user.NewUserService(queries)
 	authSvc := auth.NewAuthService(queries, cfg.JWTSecret)
+	classRepo := class.NewRepository(queries)
+	classSvc := class.NewService(classRepo)
 
 	userH := user.NewHandler(userSvc)
 	authH := auth.NewHandler(authSvc)
+	classH := class.NewHandler(classSvc)
 
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
@@ -47,6 +51,12 @@ func Router(pool *pgxpool.Pool) chi.Router {
 	r.Group(func(r chi.Router) {
 		r.Use(auth.RequireAuth(cfg.JWTSecret))
 		r.Get("/users", userH.GetAll)
+
+		r.Get("/classes", classH.List)
+		r.Post("/classes", classH.Create)
+		r.Get("/classes/{id}", classH.Get)
+		r.Put("/classes/{id}", classH.Update)
+		r.Delete("/classes/{id}", classH.Delete)
 	})
 	return r
 }
