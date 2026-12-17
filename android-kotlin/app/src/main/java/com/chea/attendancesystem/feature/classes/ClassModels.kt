@@ -71,4 +71,21 @@ data class OverviewClassDto(
     val marked: Boolean
 )
 
+data class ReportStudentDto(
+    val id: String,
+    @SerializedName("full_name") val fullName: String,
+    val present: Int,
+    val absent: Int,
+    val late: Int,
+    val percent: Int
+)
+
+data class AttendanceReportDto(
+    @SerializedName("class_id") val classId: String,
+    @SerializedName("class_name") val className: String,
+    val from: String,
+    val to: String,
+    val students: List<ReportStudentDto>
+)
+
 

@@ -33,5 +33,8 @@ class ClassRepository(
 
     suspend fun overview(date: String): List<OverviewClassDto> =
         api.overview(date)
+
+    suspend fun report(classId: String, from: String, to: String): AttendanceReportDto =
+        api.report(classId, from, to)
 }
 

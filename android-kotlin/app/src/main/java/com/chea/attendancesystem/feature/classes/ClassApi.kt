@@ -58,4 +58,11 @@ interface ClassApi {
     suspend fun overview(
         @Query("date") date: String,
     ): List<OverviewClassDto>
+
+    @GET("reports/attendance")
+    suspend fun report(
+        @Query("class_id") classId: String,
+        @Query("from") from: String,
+        @Query("to") to: String,
+    ): AttendanceReportDto
 }

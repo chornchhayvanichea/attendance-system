@@ -12,6 +12,7 @@ import (
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/apperr"
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/config"
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/httpx"
+	"github.com/chornchhayvanichea/attendance-system/internal/report"
 	"github.com/chornchhayvanichea/attendance-system/internal/student"
 	"github.com/chornchhayvanichea/attendance-system/internal/user"
 	"github.com/go-chi/chi/v5"
@@ -33,6 +34,7 @@ func Router(pool *pgxpool.Pool) chi.Router {
 	studentSvc := student.NewService(queries)
 	attendanceSvc := attendance.NewService(queries)
 	overviewSvc := overview.NewService(queries)
+	reportSvc := report.NewService(queries)
 
 	userH := user.NewHandler(userSvc)
 	authH := auth.NewHandler(authSvc)
@@ -40,6 +42,7 @@ func Router(pool *pgxpool.Pool) chi.Router {
 	studentH := student.NewHandler(studentSvc)
 	attendanceH := attendance.NewHandler(attendanceSvc)
 	overviewH := overview.NewHandler(overviewSvc)
+	reportH := report.NewHandler(reportSvc)
 
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
@@ -65,6 +68,7 @@ func Router(pool *pgxpool.Pool) chi.Router {
 			r.Get("/classes/{id}/students", attendanceH.Roster)
 			r.Post("/classes/{id}/attendance", attendanceH.Save)
 			r.Get("/overview", overviewH.List)
+			r.Get("/reports/attendance", reportH.Attendance)
 		})
 
 		// admin only
