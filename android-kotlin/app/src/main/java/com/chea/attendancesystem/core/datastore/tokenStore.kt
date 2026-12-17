@@ -9,11 +9,14 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore("auth")
 
-class TokenStore(private val context: Context) {
+class TokenStore(
+    private val context: Context,
+) {
     private val key = stringPreferencesKey("token")
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { it[key] }
 
     suspend fun save(token: String) = context.dataStore.edit { it[key] = token }
+
     suspend fun clear() = context.dataStore.edit { it.remove(key) }
 }

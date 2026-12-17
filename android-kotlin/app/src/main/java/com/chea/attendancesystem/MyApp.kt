@@ -9,6 +9,8 @@ import com.chea.attendancesystem.feature.manage.manageModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
+import androidx.compose.runtime.Composable
+
 class MyApp : Application() {
     override fun onCreate() {
         super.onCreate()
@@ -17,4 +19,9 @@ class MyApp : Application() {
             modules(storageModule, networkModule, authModule, classModule, manageModule)
         }
     }
+}
+
+@Composable
+fun hello(): Unit {
+
 }
