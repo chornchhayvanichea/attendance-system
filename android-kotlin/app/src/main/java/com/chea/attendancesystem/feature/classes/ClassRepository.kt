@@ -30,5 +30,8 @@ class ClassRepository(
 
     suspend fun saveAttendance(classId: String, request: SaveAttendanceRequest): SaveAttendanceResponse =
         api.saveAttendance(classId, request)
+
+    suspend fun overview(date: String): List<OverviewClassDto> =
+        api.overview(date)
 }
 

@@ -79,8 +79,9 @@ fun AppNavigation() {
 
             composable(Route.Overview.route) {
                 OverviewScreen(
-                    onMarkAttendance = { navController.navigate(Route.MarkAttendance.create()) },
-                    onViewReport = { goToTab(Route.Reports.route) }
+                    onMarkAttendance = { classId -> navController.navigate(Route.MarkAttendance.create(classId)) },
+                    onViewReport = { goToTab(Route.Reports.route) },
+                    onOpenClass = { classId -> navController.navigate(Route.MarkAttendance.create(classId)) }
                 )
             }
 

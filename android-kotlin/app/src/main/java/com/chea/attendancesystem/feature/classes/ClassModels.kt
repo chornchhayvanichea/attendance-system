@@ -63,4 +63,12 @@ data class SaveAttendanceResponse(
     val saved: Int
 )
 
+data class OverviewClassDto(
+    val id: String,
+    val name: String,
+    val grade: String,
+    @SerializedName("student_count") val studentCount: Int,
+    val marked: Boolean
+)
+
 

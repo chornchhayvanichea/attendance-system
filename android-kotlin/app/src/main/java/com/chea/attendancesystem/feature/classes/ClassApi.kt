@@ -53,4 +53,9 @@ interface ClassApi {
         @Path("id") classId: String,
         @Body body: SaveAttendanceRequest,
     ): SaveAttendanceResponse
+
+    @GET("overview")
+    suspend fun overview(
+        @Query("date") date: String,
+    ): List<OverviewClassDto>
 }
