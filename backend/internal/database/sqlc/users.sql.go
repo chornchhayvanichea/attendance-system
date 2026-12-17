@@ -48,6 +48,19 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteUser = `-- name: DeleteUser :execrows
+DELETE FROM users
+WHERE id = $1
+`
+
+func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getAllUsers = `-- name: GetAllUsers :many
 SELECT id, username, password_hash, role, email, full_name, created_at, updated_at FROM users
 `
@@ -111,6 +124,44 @@ WHERE username = $1 OR email = $1
 
 func (q *Queries) GetUserByLogin(ctx context.Context, login string) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByLogin, login)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.PasswordHash,
+		&i.Role,
+		&i.Email,
+		&i.FullName,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateUser = `-- name: UpdateUser :one
+UPDATE users
+SET username = $2,
+    email = $3,
+    full_name = $4,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, username, password_hash, role, email, full_name, created_at, updated_at
+`
+
+type UpdateUserParams struct {
+	ID       pgtype.UUID
+	Username string
+	Email    string
+	FullName string
+}
+
+func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateUser,
+		arg.ID,
+		arg.Username,
+		arg.Email,
+		arg.FullName,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,

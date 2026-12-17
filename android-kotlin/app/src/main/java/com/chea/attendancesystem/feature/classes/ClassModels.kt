@@ -20,8 +20,15 @@ data class ClassRequest(
 data class UserDto(
     val id: String,
     val username: String,
+    val email: String = "",
     @SerializedName("full_name") val fullName: String,
     val role: String
+)
+
+data class UpdateUserRequest(
+    val username: String,
+    val email: String,
+    @SerializedName("full_name") val fullName: String
 )
 
 data class StudentRequest(

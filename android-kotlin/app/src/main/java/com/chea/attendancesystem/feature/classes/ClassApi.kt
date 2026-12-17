@@ -37,10 +37,32 @@ interface ClassApi {
         @Body body: StudentRequest,
     ): StudentDto
 
+    @PUT("students/{id}")
+    suspend fun updateStudent(
+        @Path("id") id: String,
+        @Body body: StudentRequest,
+    ): StudentDto
+
+    @DELETE("students/{id}")
+    suspend fun deleteStudent(
+        @Path("id") id: String,
+    ): Response<Unit>
+
     @POST("users")
     suspend fun createUser(
         @Body body: CreateUserRequest,
     ): UserDto
+
+    @PUT("users/{id}")
+    suspend fun updateUser(
+        @Path("id") id: String,
+        @Body body: UpdateUserRequest,
+    ): UserDto
+
+    @DELETE("users/{id}")
+    suspend fun deleteUser(
+        @Path("id") id: String,
+    ): Response<Unit>
 
     @GET("classes/{id}/students")
     suspend fun roster(

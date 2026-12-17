@@ -16,3 +16,16 @@ WHERE username = sqlc.arg(login) OR email = sqlc.arg(login);
 
 -- name: GetAllUsers :many
 SELECT * FROM users;
+
+-- name: UpdateUser :one
+UPDATE users
+SET username = $2,
+    email = $3,
+    full_name = $4,
+    updated_at = now()
+WHERE id = $1
+RETURNING *;
+
+-- name: DeleteUser :execrows
+DELETE FROM users
+WHERE id = $1;

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,7 +33,8 @@ import com.chea.attendancesystem.core.ui.components.AppTeal
 import com.chea.attendancesystem.core.ui.components.AppTextPrimary
 import com.chea.attendancesystem.core.ui.components.AppTextSecondary
 import com.chea.attendancesystem.core.util.UiState
-import com.chea.attendancesystem.feature.classes.ClassDto
+import com.chea.attendancesystem.feature.classes.AttendanceStudentDto
+import com.chea.attendancesystem.feature.classes.UserDto
 import org.koin.compose.viewmodel.koinViewModel
 
 private enum class ManageTab(val label: String) {
@@ -47,7 +49,9 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
     val isAdmin by vm.isAdmin.collectAsStateWithLifecycle()
     val classesState by vm.classes.collectAsStateWithLifecycle()
     val classAction by vm.classAction.collectAsStateWithLifecycle()
+    val studentsState by vm.students.collectAsStateWithLifecycle()
     val studentAction by vm.studentAction.collectAsStateWithLifecycle()
+    val usersState by vm.users.collectAsStateWithLifecycle()
     val userAction by vm.userAction.collectAsStateWithLifecycle()
 
     if (isAdmin != true) {
@@ -80,10 +84,16 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
     var grade by remember { mutableStateOf("") }
     var studentName by remember { mutableStateOf("") }
     var selectedClassId by remember { mutableStateOf<String?>(null) }
+    var editingStudent by remember { mutableStateOf<AttendanceStudentDto?>(null) }
+    var deletingStudent by remember { mutableStateOf<AttendanceStudentDto?>(null) }
+    var studentActionKind by remember { mutableStateOf("save") }
     var userName by remember { mutableStateOf("") }
     var userUsername by remember { mutableStateOf("") }
     var userEmail by remember { mutableStateOf("") }
     var userPassword by remember { mutableStateOf("") }
+    var editingUser by remember { mutableStateOf<UserDto?>(null) }
+    var deletingUser by remember { mutableStateOf<UserDto?>(null) }
+    var userActionKind by remember { mutableStateOf("save") }
 
     LaunchedEffect(classesState) {
         val list = when (val current = classesState) {
@@ -93,6 +103,9 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
         if (list.none { it.id == selectedClassId }) {
             selectedClassId = list.firstOrNull()?.id
         }
+    }
+    LaunchedEffect(selectedClassId) {
+        vm.loadStudents(selectedClassId)
     }
     LaunchedEffect(classAction) {
         if (classAction is UiState.Success) {
@@ -105,7 +118,10 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
     LaunchedEffect(studentAction) {
         if (studentAction is UiState.Success) {
             studentName = ""
-            Toast.makeText(context, "Student added", Toast.LENGTH_SHORT).show()
+            editingStudent = null
+            deletingStudent = null
+            val message = if (studentActionKind == "delete") "Student deleted" else "Student saved"
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             vm.clearStudentAction()
         }
     }
@@ -115,8 +131,27 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
             userUsername = ""
             userEmail = ""
             userPassword = ""
-            Toast.makeText(context, "User created", Toast.LENGTH_SHORT).show()
+            editingUser = null
+            deletingUser = null
+            val message = if (userActionKind == "delete") "User deleted" else "User saved"
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             vm.clearUserAction()
+        }
+    }
+    LaunchedEffect(editingUser) {
+        val user = editingUser
+        if (user != null) {
+            userName = user.fullName
+            userUsername = user.username
+            userEmail = user.email
+            userPassword = ""
+        }
+    }
+    LaunchedEffect(editingStudent) {
+        val student = editingStudent
+        if (student != null) {
+            studentName = student.fullName
+            if (selectedClassId != student.classId) selectedClassId = student.classId
         }
     }
 
@@ -130,6 +165,43 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
     val selectedIndex = classList.indexOfFirst { it.id == selectedClassId }.coerceAtLeast(0)
     val classLabels = classList.map { "${it.name} · Grade ${it.grade}" }
     val selectedLabel = classLabels.getOrNull(selectedIndex) ?: "Select class"
+
+    deletingStudent?.let { student ->
+        DeleteDialog(
+            title = "Delete student",
+            message = "Delete ${student.fullName}? Their attendance records will also be removed.",
+            loading = studentLoading,
+            error = studentError,
+            onDismiss = {
+                if (!studentLoading) {
+                    deletingStudent = null
+                    vm.clearStudentAction()
+                }
+            },
+            onConfirm = {
+                studentActionKind = "delete"
+                vm.deleteStudent(student.id)
+            }
+        )
+    }
+    deletingUser?.let { user ->
+        DeleteDialog(
+            title = "Delete user",
+            message = "Delete ${user.fullName.ifBlank { user.username }}?",
+            loading = userLoading,
+            error = userError,
+            onDismiss = {
+                if (!userLoading) {
+                    deletingUser = null
+                    vm.clearUserAction()
+                }
+            },
+            onConfirm = {
+                userActionKind = "delete"
+                vm.deleteUser(user.id)
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -222,13 +294,13 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
                     )
                     if (classError != null) {
                         Spacer(Modifier.height(8.dp))
-                        Text(classError, fontSize = 12.sp, color = Color(0xFFB3261E))
+                        ErrorText(classError)
                     }
                 }
 
                 ManageTab.Student -> {
                     Text(
-                        "New student",
+                        if (editingStudent == null) "New student" else "Edit student",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = AppTextPrimary
@@ -260,7 +332,7 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
 
                         is UiState.Error -> {
                             Spacer(Modifier.height(8.dp))
-                            Text(current.message, fontSize = 12.sp, color = Color(0xFFB3261E))
+                            ErrorText(current.message)
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 "Retry",
@@ -280,27 +352,128 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    AppButton(
-                        text = if (studentLoading) "Adding..." else "Add student",
-                        enabled = !studentLoading && classList.isNotEmpty(),
-                        onClick = { vm.addStudent(studentName, selectedClassId) }
-                    )
-                    if (studentError != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppButton(
+                            text = when {
+                                studentLoading -> "Saving..."
+                                editingStudent == null -> "Add student"
+                                else -> "Save student"
+                            },
+                            enabled = !studentLoading && classList.isNotEmpty(),
+                            onClick = {
+                                studentActionKind = "save"
+                                vm.saveStudent(editingStudent?.id, studentName, selectedClassId)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (editingStudent != null) {
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                "Cancel",
+                                fontSize = 13.sp,
+                                color = AppTextSecondary,
+                                modifier = Modifier
+                                    .clickable(enabled = !studentLoading) {
+                                        editingStudent = null
+                                        studentName = ""
+                                        vm.clearStudentAction()
+                                    }
+                                    .padding(8.dp)
+                            )
+                        }
+                    }
+                    if (studentError != null && deletingStudent == null) {
                         Spacer(Modifier.height(8.dp))
-                        Text(studentError, fontSize = 12.sp, color = Color(0xFFB3261E))
+                        ErrorText(studentError)
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+                    AppDivider()
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "Roster",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AppTextPrimary
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    when (val current = studentsState) {
+                        UiState.Loading -> Text(
+                            "Loading roster...",
+                            fontSize = 11.sp,
+                            color = AppTextSecondary
+                        )
+
+                        is UiState.Error -> {
+                            ErrorText(current.message)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "Retry",
+                                fontSize = 12.sp,
+                                color = AppTeal,
+                                modifier = Modifier.clickable { vm.loadStudents(selectedClassId) }
+                            )
+                        }
+
+                        is UiState.Success -> {
+                            if (current.data.isEmpty()) {
+                                Text(
+                                    if (classList.isEmpty()) "No classes yet" else "No students in this class",
+                                    fontSize = 11.sp,
+                                    color = AppTextSecondary
+                                )
+                            } else {
+                                current.data.forEach { student ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            student.fullName,
+                                            fontSize = 13.sp,
+                                            color = AppTextPrimary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                            Text(
+                                                "Edit",
+                                                fontSize = 11.sp,
+                                                color = AppTeal,
+                                                modifier = Modifier.clickable {
+                                                    vm.clearStudentAction()
+                                                    editingStudent = student
+                                                }
+                                            )
+                                            Text(
+                                                "Delete",
+                                                fontSize = 11.sp,
+                                                color = Color(0xFFB3261E),
+                                                modifier = Modifier.clickable {
+                                                    vm.clearStudentAction()
+                                                    deletingStudent = student
+                                                }
+                                            )
+                                        }
+                                    }
+                                    AppDivider()
+                                }
+                            }
+                        }
                     }
                 }
 
                 ManageTab.User -> {
                     Text(
-                        "New user",
+                        if (editingUser == null) "New user" else "Edit user",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = AppTextPrimary
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Creates a teacher account.",
+                        "Teacher accounts.",
                         fontSize = 11.sp,
                         color = AppTextSecondary
                     )
@@ -337,32 +510,195 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
                         shape = RoundedCornerShape(0.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(Modifier.height(12.dp))
-                    FormLabel("Password")
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = userPassword,
-                        onValueChange = { userPassword = it },
-                        placeholder = { Text("At least 8 characters", fontSize = 12.sp) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        shape = RoundedCornerShape(0.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (editingUser == null) {
+                        Spacer(Modifier.height(12.dp))
+                        FormLabel("Password")
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = userPassword,
+                            onValueChange = { userPassword = it },
+                            placeholder = { Text("At least 8 characters", fontSize = 12.sp) },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            shape = RoundedCornerShape(0.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
-                    AppButton(
-                        text = if (userLoading) "Creating..." else "Create user",
-                        enabled = !userLoading,
-                        onClick = { vm.createUser(userName, userUsername, userEmail, userPassword) }
-                    )
-                    if (userError != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppButton(
+                            text = when {
+                                userLoading -> "Saving..."
+                                editingUser == null -> "Create user"
+                                else -> "Save user"
+                            },
+                            enabled = !userLoading,
+                            onClick = {
+                                userActionKind = "save"
+                                vm.saveUser(editingUser?.id, userName, userUsername, userEmail, userPassword)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (editingUser != null) {
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                "Cancel",
+                                fontSize = 13.sp,
+                                color = AppTextSecondary,
+                                modifier = Modifier
+                                    .clickable(enabled = !userLoading) {
+                                        editingUser = null
+                                        userName = ""
+                                        userUsername = ""
+                                        userEmail = ""
+                                        userPassword = ""
+                                        vm.clearUserAction()
+                                    }
+                                    .padding(8.dp)
+                            )
+                        }
+                    }
+                    if (userError != null && deletingUser == null) {
                         Spacer(Modifier.height(8.dp))
-                        Text(userError, fontSize = 12.sp, color = Color(0xFFB3261E))
+                        ErrorText(userError)
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+                    AppDivider()
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "Teachers",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AppTextPrimary
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    when (val current = usersState) {
+                        UiState.Loading -> Text(
+                            "Loading users...",
+                            fontSize = 11.sp,
+                            color = AppTextSecondary
+                        )
+
+                        is UiState.Error -> {
+                            ErrorText(current.message)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "Retry",
+                                fontSize = 12.sp,
+                                color = AppTeal,
+                                modifier = Modifier.clickable { vm.refresh() }
+                            )
+                        }
+
+                        is UiState.Success -> {
+                            if (current.data.isEmpty()) {
+                                Text(
+                                    "No teacher accounts yet",
+                                    fontSize = 11.sp,
+                                    color = AppTextSecondary
+                                )
+                            } else {
+                                current.data.forEach { user ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                user.fullName.ifBlank { user.username },
+                                                fontSize = 13.sp,
+                                                color = AppTextPrimary
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                "${user.username} · ${user.email}",
+                                                fontSize = 11.sp,
+                                                color = AppTextSecondary
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                            Text(
+                                                "Edit",
+                                                fontSize = 11.sp,
+                                                color = AppTeal,
+                                                modifier = Modifier.clickable {
+                                                    vm.clearUserAction()
+                                                    editingUser = user
+                                                }
+                                            )
+                                            Text(
+                                                "Delete",
+                                                fontSize = 11.sp,
+                                                color = Color(0xFFB3261E),
+                                                modifier = Modifier.clickable {
+                                                    vm.clearUserAction()
+                                                    deletingUser = user
+                                                }
+                                            )
+                                        }
+                                    }
+                                    AppDivider()
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DeleteDialog(
+    title: String,
+    message: String,
+    loading: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!loading) onDismiss() },
+        title = { Text(title) },
+        text = {
+            Column {
+                Text(message)
+                if (error != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(error, fontSize = 12.sp, color = Color(0xFFB3261E))
+                }
+            }
+        },
+        confirmButton = {
+            Text(
+                if (loading) "Deleting..." else "Delete",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (loading) AppTextSecondary else Color(0xFFB3261E),
+                modifier = Modifier
+                    .clickable(enabled = !loading, onClick = onConfirm)
+                    .padding(8.dp)
+            )
+        },
+        dismissButton = {
+            Text(
+                "Cancel",
+                fontSize = 13.sp,
+                color = AppTextSecondary,
+                modifier = Modifier
+                    .clickable(enabled = !loading, onClick = onDismiss)
+                    .padding(8.dp)
+            )
+        }
+    )
+}
+
+@Composable
+private fun ErrorText(text: String) {
+    Text(text, fontSize = 12.sp, color = Color(0xFFB3261E))
 }
 
 @Composable

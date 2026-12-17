@@ -42,3 +42,25 @@ func TestCreateValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestUpdateDeleteValidation(t *testing.T) {
+	svc := NewService(nil)
+	admin := &auth.Claims{Role: "admin"}
+	teacher := &auth.Claims{Role: "teacher"}
+
+	if _, err := svc.Update(context.Background(), teacher, "01a284cc-d506-7dea-9fc9-728a4d8ce4f0", CreateStudentRequest{FullName: "A", ClassID: "id"}); status(err) != http.StatusForbidden {
+		t.Fatalf("teacher update: got %d", status(err))
+	}
+	if _, err := svc.Update(context.Background(), admin, "bad", CreateStudentRequest{FullName: "A", ClassID: "id"}); status(err) != http.StatusBadRequest {
+		t.Fatalf("bad id update: got %d", status(err))
+	}
+	if _, err := svc.Update(context.Background(), admin, "01a284cc-d506-7dea-9fc9-728a4d8ce4f0", CreateStudentRequest{FullName: " ", ClassID: "id"}); status(err) != http.StatusBadRequest {
+		t.Fatalf("blank name update: got %d", status(err))
+	}
+	if err := svc.Delete(context.Background(), nil, "01a284cc-d506-7dea-9fc9-728a4d8ce4f0"); status(err) != http.StatusUnauthorized {
+		t.Fatalf("no claims delete: got %d", status(err))
+	}
+	if err := svc.Delete(context.Background(), admin, "bad"); status(err) != http.StatusBadRequest {
+		t.Fatalf("bad id delete: got %d", status(err))
+	}
+}

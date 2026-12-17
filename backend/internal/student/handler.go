@@ -5,6 +5,7 @@ import (
 
 	"github.com/chornchhayvanichea/attendance-system/internal/auth"
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/httpx"
+	"github.com/go-chi/chi/v5"
 )
 
 type Handler struct {
@@ -31,4 +32,30 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusCreated, res)
+}
+
+func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
+	var req CreateStudentRequest
+	if err := httpx.DecodeJSON(r, &req); err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	if err := httpx.Validate(req); err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	res, err := h.svc.Update(r.Context(), auth.ClaimsFrom(r.Context()), chi.URLParam(r, "id"), req)
+	if err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, res)
+}
+
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
+	if err := h.svc.Delete(r.Context(), auth.ClaimsFrom(r.Context()), chi.URLParam(r, "id")); err != nil {
+		httpx.WriteError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

@@ -35,6 +35,19 @@ func (q *Queries) CreateStudent(ctx context.Context, arg CreateStudentParams) (S
 	return i, err
 }
 
+const deleteStudent = `-- name: DeleteStudent :execrows
+DELETE FROM students
+WHERE id = $1
+`
+
+func (q *Queries) DeleteStudent(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteStudent, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const listStudentsByClass = `-- name: ListStudentsByClass :many
 SELECT id, full_name, class_id, created_at, updated_at FROM students
 WHERE class_id = $1
@@ -65,4 +78,32 @@ func (q *Queries) ListStudentsByClass(ctx context.Context, classID pgtype.UUID) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateStudent = `-- name: UpdateStudent :one
+UPDATE students
+SET full_name = $2,
+    class_id = $3,
+    updated_at = now()
+WHERE id = $1
+RETURNING id, full_name, class_id, created_at, updated_at
+`
+
+type UpdateStudentParams struct {
+	ID       pgtype.UUID
+	FullName string
+	ClassID  pgtype.UUID
+}
+
+func (q *Queries) UpdateStudent(ctx context.Context, arg UpdateStudentParams) (Student, error) {
+	row := q.db.QueryRow(ctx, updateStudent, arg.ID, arg.FullName, arg.ClassID)
+	var i Student
+	err := row.Scan(
+		&i.ID,
+		&i.FullName,
+		&i.ClassID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }

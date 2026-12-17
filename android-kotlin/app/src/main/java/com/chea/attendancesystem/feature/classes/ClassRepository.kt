@@ -22,8 +22,24 @@ class ClassRepository(
     suspend fun createStudent(request: StudentRequest): StudentDto =
         api.createStudent(request)
 
+    suspend fun updateStudent(id: String, request: StudentRequest): StudentDto =
+        api.updateStudent(id, request)
+
+    suspend fun deleteStudent(id: String) {
+        val response = api.deleteStudent(id)
+        if (!response.isSuccessful) throw HttpException(response)
+    }
+
     suspend fun createUser(request: CreateUserRequest): UserDto =
         api.createUser(request)
+
+    suspend fun updateUser(id: String, request: UpdateUserRequest): UserDto =
+        api.updateUser(id, request)
+
+    suspend fun deleteUser(id: String) {
+        val response = api.deleteUser(id)
+        if (!response.isSuccessful) throw HttpException(response)
+    }
 
     suspend fun roster(classId: String, date: String): List<AttendanceStudentDto> =
         api.roster(classId, date)
