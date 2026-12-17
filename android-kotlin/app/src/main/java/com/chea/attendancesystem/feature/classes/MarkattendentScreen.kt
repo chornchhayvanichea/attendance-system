@@ -1,5 +1,6 @@
 package com.chea.attendancesystem.feature.classes
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,8 +8,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -17,76 +23,130 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chea.attendancesystem.core.ui.components.AppButton
 import com.chea.attendancesystem.core.ui.components.AppDivider
 import com.chea.attendancesystem.core.ui.components.AppDropdown
 import com.chea.attendancesystem.core.ui.components.AppTeal
 import com.chea.attendancesystem.core.ui.components.AppTextPrimary
 import com.chea.attendancesystem.core.ui.components.AppTextSecondary
+import com.chea.attendancesystem.core.util.UiState
+import org.koin.compose.viewmodel.koinViewModel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
-private enum class MarkStatus(val label: String, val color: Color) {
-    Present("Present", Color(0xFF126F78)),
-    Absent("Absent", Color(0xFFC0392B)),
-    Late("Late", Color(0xFFC98A1B))
+private enum class MarkStatus(val apiValue: String, val label: String, val color: Color) {
+    Present("present", "Present", Color(0xFF126F78)),
+    Absent("absent", "Absent", Color(0xFFC0392B)),
+    Late("late", "Late", Color(0xFFC98A1B));
+
+    companion object {
+        fun fromApi(value: String?): MarkStatus? = entries.firstOrNull { it.apiValue == value }
+    }
 }
-
-private data class MarkStudent(val name: String, val code: String)
-
-private data class MarkClass(val label: String, val students: List<MarkStudent>)
-
-private val sampleClasses = listOf(
-    MarkClass(
-        "Maple · Grade 5", listOf(
-            MarkStudent("Amelia Brooks", "MW-5A-01"),
-            MarkStudent("Ethan Carter", "MW-5A-02"),
-            MarkStudent("Isla Bennett", "MW-5A-03"),
-            MarkStudent("Leo Martinez", "MW-5A-04"),
-            MarkStudent("Maya Thompson", "MW-5A-05"),
-            MarkStudent("Noah Wilson", "MW-5A-06")
-        )
-    ),
-    MarkClass(
-        "Cedar · Grade 6", listOf(
-            MarkStudent("Noah Rivera", "MW-6A-01"),
-            MarkStudent("Chloe Nguyen", "MW-6A-02"),
-            MarkStudent("Lucas Bell", "MW-6A-03"),
-            MarkStudent("Ruby Foster", "MW-6A-04"),
-            MarkStudent("Owen Price", "MW-6A-05"),
-            MarkStudent("Ava Collins", "MW-6A-06")
-        )
-    ),
-    MarkClass(
-        "Willow · Grade 7", listOf(
-            MarkStudent("Grace Evans", "MW-7A-01"),
-            MarkStudent("Henry Lopez", "MW-7A-02"),
-            MarkStudent("Zoe Hughes", "MW-7A-03"),
-            MarkStudent("Jack Morris", "MW-7A-04"),
-            MarkStudent("Ella Parker", "MW-7A-05"),
-            MarkStudent("Finn Murphy", "MW-7A-06")
-        )
-    )
-)
 
 @Composable
 fun MarkAttendanceScreen(
+    classId: String? = null,
     onBack: () -> Unit = {},
-    onSave: () -> Unit = {}
+    onSave: () -> Unit = {},
+    vm: MarkAttendanceViewModel = koinViewModel()
 ) {
-    var selectedClass by remember { mutableStateOf(sampleClasses.first()) }
-    // Reset the selections whenever the class changes
-    val selections = remember(selectedClass) { mutableStateMapOf<String, MarkStatus>() }
+    val context = LocalContext.current
+    val classesState by vm.classes.collectAsStateWithLifecycle()
+    val selectedClassId by vm.selectedClassId.collectAsStateWithLifecycle()
+    val date by vm.date.collectAsStateWithLifecycle()
+    val rosterState by vm.roster.collectAsStateWithLifecycle()
+    val saveState by vm.save.collectAsStateWithLifecycle()
 
-    val students = selectedClass.students
-    val presentCount = selections.values.count { it == MarkStatus.Present }
-    val absentCount = selections.values.count { it == MarkStatus.Absent }
-    val lateCount = selections.values.count { it == MarkStatus.Late }
+    val selections = remember { mutableStateMapOf<String, String>() }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(classId) {
+        if (classId != null) vm.selectClass(classId)
+    }
+    LaunchedEffect(rosterState) {
+        val current = rosterState
+        if (current is UiState.Success) {
+            selections.clear()
+            current.data.forEach { student ->
+                if (student.status != null) selections[student.id] = student.status
+            }
+        }
+    }
+    LaunchedEffect(saveState) {
+        if (saveState is UiState.Success) {
+            Toast.makeText(context, "Attendance saved", Toast.LENGTH_SHORT).show()
+            vm.clearSave()
+            onSave()
+        }
+    }
+
+    val classList = (classesState as? UiState.Success)?.data.orEmpty()
+    val selectedIndex = classList.indexOfFirst { it.id == selectedClassId }.coerceAtLeast(0)
+    val classLabels = classList.map { "${it.name} · Grade ${it.grade}" }
+    val selectedLabel = classLabels.getOrNull(selectedIndex) ?: "Select class"
+    val students = (rosterState as? UiState.Success)?.data.orEmpty()
+    val presentCount = selections.values.count { it == MarkStatus.Present.apiValue }
+    val absentCount = selections.values.count { it == MarkStatus.Absent.apiValue }
+    val lateCount = selections.values.count { it == MarkStatus.Late.apiValue }
     val notMarked = students.size - selections.size
+    val saving = saveState is UiState.Loading
+    val saveError = (saveState as? UiState.Error)?.message
+    val dateDisplay = remember(date) {
+        runCatching { LocalDate.parse(date).format(DateTimeFormatter.ofPattern("MM/dd/yyyy")) }
+            .getOrDefault(date)
+    }
+
+    if (showDatePicker) {
+        val initialMillis = remember(date) {
+            LocalDate.parse(date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                Text(
+                    "OK",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppTeal,
+                    modifier = Modifier
+                        .clickable {
+                            pickerState.selectedDateMillis?.let { millis ->
+                                val picked = Instant.ofEpochMilli(millis)
+                                    .atZone(ZoneOffset.UTC)
+                                    .toLocalDate()
+                                    .toString()
+                                vm.setDate(picked)
+                            }
+                            showDatePicker = false
+                        }
+                        .padding(8.dp)
+                )
+            },
+            dismissButton = {
+                Text(
+                    "Cancel",
+                    fontSize = 13.sp,
+                    color = AppTextSecondary,
+                    modifier = Modifier
+                        .clickable { showDatePicker = false }
+                        .padding(8.dp)
+                )
+            }
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -94,7 +154,6 @@ fun MarkAttendanceScreen(
             .background(Color.White)
             .verticalScroll(rememberScrollState())
     ) {
-        // Header
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
             Text(
                 "‹ Back",
@@ -113,77 +172,135 @@ fun MarkAttendanceScreen(
         }
         AppDivider()
 
-        // Filters
         Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             FieldLabel("Class")
             Spacer(Modifier.height(8.dp))
-            AppDropdown(
-                selected = selectedClass.label,
-                options = sampleClasses.map { it.label },
-                onSelect = { selectedClass = sampleClasses[it] }
-            )
+            when (val current = classesState) {
+                UiState.Loading -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = AppTeal, modifier = Modifier.size(24.dp))
+                }
+
+                is UiState.Error -> {
+                    Text(current.message, fontSize = 12.sp, color = Color(0xFFB3261E))
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Retry",
+                        fontSize = 12.sp,
+                        color = AppTeal,
+                        modifier = Modifier.clickable { vm.retry() }
+                    )
+                }
+
+                is UiState.Success -> if (current.data.isEmpty()) {
+                    Text("No classes yet", fontSize = 12.sp, color = AppTextSecondary)
+                } else {
+                    AppDropdown(
+                        selected = selectedLabel,
+                        options = classLabels,
+                        onSelect = { index -> classList.getOrNull(index)?.let { vm.selectClass(it.id) } }
+                    )
+                }
+            }
 
             Spacer(Modifier.height(20.dp))
 
             FieldLabel("Date")
             Spacer(Modifier.height(8.dp))
-            DateField(text = "11/27/2026")
+            DateField(text = dateDisplay, onClick = { showDatePicker = true })
 
-            Spacer(Modifier.height(20.dp))
-
-            Text(
-                "$presentCount present · $absentCount absent · $lateCount late · $notMarked not marked",
-                fontSize = 11.sp,
-                color = AppTextSecondary
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Mark all present",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = AppTeal,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable {
-                    students.forEach { selections[it.code] = MarkStatus.Present }
-                }
-            )
+            if (students.isNotEmpty()) {
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    "$presentCount present · $absentCount absent · $lateCount late · $notMarked not marked",
+                    fontSize = 11.sp,
+                    color = AppTextSecondary
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Mark all present",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = AppTeal,
+                    textDecoration = TextDecoration.Underline,
+                    modifier = Modifier.clickable {
+                        students.forEach { selections[it.id] = MarkStatus.Present.apiValue }
+                    }
+                )
+            }
         }
         AppDivider()
 
-        // Students
-        students.forEach { student ->
-            Row(
+        when (val current = rosterState) {
+            UiState.Loading -> Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        student.name,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppTextPrimary
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(student.code, fontSize = 10.sp, color = AppTextSecondary)
-                }
-                StatusToggle(
-                    selected = selections[student.code],
-                    onSelect = { selections[student.code] = it }
-                )
+                CircularProgressIndicator(color = AppTeal)
             }
-            AppDivider()
+
+            is UiState.Error -> Column(Modifier.padding(16.dp)) {
+                Text(current.message, fontSize = 12.sp, color = Color(0xFFB3261E))
+                Spacer(Modifier.height(12.dp))
+                AppButton(text = "Retry", onClick = { vm.retry() }, filled = false)
+            }
+
+            is UiState.Success -> {
+                if (current.data.isEmpty()) {
+                    Text(
+                        "No students in this class yet",
+                        fontSize = 12.sp,
+                        color = AppTextSecondary,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                } else {
+                    current.data.forEach { student ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                student.fullName,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AppTextPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusToggle(
+                                selected = MarkStatus.fromApi(selections[student.id]),
+                                onSelect = { selections[student.id] = it.apiValue }
+                            )
+                        }
+                        AppDivider()
+                    }
+                }
+            }
         }
 
-        // Save
         Spacer(Modifier.height(20.dp))
         AppButton(
-            text = "Save attendance",
-            onClick = onSave,
-            enabled = selections.isNotEmpty(),
+            text = if (saving) "Saving..." else "Save attendance",
+            onClick = { vm.save(selections.toMap()) },
+            enabled = selections.isNotEmpty() && !saving && rosterState is UiState.Success,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
+        if (saveError != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                saveError,
+                fontSize = 12.sp,
+                color = Color(0xFFB3261E),
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -199,12 +316,13 @@ private fun FieldLabel(text: String) {
 }
 
 @Composable
-private fun DateField(text: String) {
+private fun DateField(text: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
             .border(1.dp, Color(0xFFB8C2C4), RoundedCornerShape(2.dp))
+            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -11,10 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.chea.attendancesystem.feature.auth.AuthRepository
 import com.chea.attendancesystem.feature.auth.LoginScreen
 import com.chea.attendancesystem.feature.classes.ClassesScreen
@@ -77,7 +79,7 @@ fun AppNavigation() {
 
             composable(Route.Overview.route) {
                 OverviewScreen(
-                    onMarkAttendance = { navController.navigate(Route.MarkAttendance.route) },
+                    onMarkAttendance = { navController.navigate(Route.MarkAttendance.create()) },
                     onViewReport = { goToTab(Route.Reports.route) }
                 )
             }
@@ -89,7 +91,7 @@ fun AppNavigation() {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }
                     },
-                    onOpenClass = { navController.navigate(Route.MarkAttendance.route) }
+                    onOpenClass = { classId -> navController.navigate(Route.MarkAttendance.create(classId)) }
                 )
             }
 
@@ -105,13 +107,18 @@ fun AppNavigation() {
                 ManageScreen()
             }
 
-            composable(Route.MarkAttendance.route) {
+            composable(
+                Route.MarkAttendance.route,
+                arguments = listOf(navArgument("classId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                })
+            ) { entry ->
                 MarkAttendanceScreen(
+                    classId = entry.arguments?.getString("classId"),
                     onBack = { navController.popBackStack() },
-                    onSave = {
-                        Toast.makeText(context, "Attendance saved (demo)", Toast.LENGTH_SHORT).show()
-                        navController.popBackStack()
-                    }
+                    onSave = { navController.popBackStack() }
                 )
             }
         }

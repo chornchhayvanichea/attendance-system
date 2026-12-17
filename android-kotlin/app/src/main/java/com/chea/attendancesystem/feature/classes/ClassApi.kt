@@ -7,6 +7,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ClassApi {
     @GET("classes")
@@ -40,4 +41,16 @@ interface ClassApi {
     suspend fun createUser(
         @Body body: CreateUserRequest,
     ): UserDto
+
+    @GET("classes/{id}/students")
+    suspend fun roster(
+        @Path("id") classId: String,
+        @Query("date") date: String,
+    ): List<AttendanceStudentDto>
+
+    @POST("classes/{id}/attendance")
+    suspend fun saveAttendance(
+        @Path("id") classId: String,
+        @Body body: SaveAttendanceRequest,
+    ): SaveAttendanceResponse
 }

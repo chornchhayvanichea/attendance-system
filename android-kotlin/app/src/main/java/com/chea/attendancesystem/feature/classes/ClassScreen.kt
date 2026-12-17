@@ -197,7 +197,7 @@ fun ClassesScreen(
                                         editing = item
                                         showForm = true
                                     } else {
-                                        onOpenClass(item.name)
+                                        onOpenClass(item.id)
                                     }
                                 }
                                 .padding(horizontal = 16.dp, vertical = 16.dp),

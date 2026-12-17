@@ -42,4 +42,25 @@ data class CreateUserRequest(
     @SerializedName("full_name") val fullName: String
 )
 
+data class AttendanceStudentDto(
+    val id: String,
+    @SerializedName("full_name") val fullName: String,
+    @SerializedName("class_id") val classId: String,
+    val status: String?
+)
+
+data class AttendanceRecordRequest(
+    @SerializedName("student_id") val studentId: String,
+    val status: String
+)
+
+data class SaveAttendanceRequest(
+    val date: String,
+    val records: List<AttendanceRecordRequest>
+)
+
+data class SaveAttendanceResponse(
+    val saved: Int
+)
+
 

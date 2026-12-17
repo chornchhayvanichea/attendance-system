@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/chornchhayvanichea/attendance-system/internal/attendance"
 	"github.com/chornchhayvanichea/attendance-system/internal/auth"
 	"github.com/chornchhayvanichea/attendance-system/internal/class"
 	"github.com/chornchhayvanichea/attendance-system/internal/database/sqlc"
@@ -29,11 +30,13 @@ func Router(pool *pgxpool.Pool) chi.Router {
 	authSvc := auth.NewAuthService(queries, cfg.JWTSecret)
 	classSvc := class.NewService(queries)
 	studentSvc := student.NewService(queries)
+	attendanceSvc := attendance.NewService(queries)
 
 	userH := user.NewHandler(userSvc)
 	authH := auth.NewHandler(authSvc)
 	classH := class.NewHandler(classSvc)
 	studentH := student.NewHandler(studentSvc)
+	attendanceH := attendance.NewHandler(attendanceSvc)
 
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
@@ -56,6 +59,8 @@ func Router(pool *pgxpool.Pool) chi.Router {
 			r.Use(auth.RequireRole("admin", "teacher"))
 			r.Get("/classes", classH.List)
 			r.Get("/classes/{id}", classH.Get)
+			r.Get("/classes/{id}/students", attendanceH.Roster)
+			r.Post("/classes/{id}/attendance", attendanceH.Save)
 		})
 
 		// admin only

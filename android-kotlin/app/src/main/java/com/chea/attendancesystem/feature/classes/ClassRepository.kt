@@ -24,5 +24,11 @@ class ClassRepository(
 
     suspend fun createUser(request: CreateUserRequest): UserDto =
         api.createUser(request)
+
+    suspend fun roster(classId: String, date: String): List<AttendanceStudentDto> =
+        api.roster(classId, date)
+
+    suspend fun saveAttendance(classId: String, request: SaveAttendanceRequest): SaveAttendanceResponse =
+        api.saveAttendance(classId, request)
 }
 

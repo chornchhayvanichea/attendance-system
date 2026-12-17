@@ -15,7 +15,10 @@ sealed class Route(
 
     data object Manage : Route("manage")
 
-    data object MarkAttendance : Route("mark_attendance")
+    data object MarkAttendance : Route("mark_attendance?classId={classId}") {
+        fun create(classId: String? = null): String =
+            if (classId == null) "mark_attendance" else "mark_attendance?classId=$classId"
+    }
 }
 
 enum class BottomTab(

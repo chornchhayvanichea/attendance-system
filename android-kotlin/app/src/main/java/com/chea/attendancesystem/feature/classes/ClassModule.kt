@@ -9,4 +9,6 @@ val classModule = module {
     single { get<Retrofit>().create(ClassApi::class.java) }
     singleOf(::ClassRepository)
     viewModelOf(::ClassesViewModel)
+    viewModelOf(::MarkAttendanceViewModel)
 }
+
