@@ -18,4 +18,11 @@ class ClassRepository(
 
     suspend fun teachers(): List<UserDto> =
         api.users().filter { it.role == "teacher" }
+
+    suspend fun createStudent(request: StudentRequest): StudentDto =
+        api.createStudent(request)
+
+    suspend fun createUser(request: CreateUserRequest): UserDto =
+        api.createUser(request)
 }
+

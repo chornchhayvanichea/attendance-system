@@ -13,14 +13,31 @@ interface ClassApi {
     suspend fun list(): List<ClassDto>
 
     @POST("classes")
-    suspend fun create(@Body body: ClassRequest): ClassDto
+    suspend fun create(
+        @Body body: ClassRequest,
+    ): ClassDto
 
     @PUT("classes/{id}")
-    suspend fun update(@Path("id") id: String, @Body body: ClassRequest): ClassDto
+    suspend fun update(
+        @Path("id") id: String,
+        @Body body: ClassRequest,
+    ): ClassDto
 
     @DELETE("classes/{id}")
-    suspend fun delete(@Path("id") id: String): Response<Unit>
+    suspend fun delete(
+        @Path("id") id: String,
+    ): Response<Unit>
 
     @GET("users")
     suspend fun users(): List<UserDto>
+
+    @POST("students")
+    suspend fun createStudent(
+        @Body body: StudentRequest,
+    ): StudentDto
+
+    @POST("users")
+    suspend fun createUser(
+        @Body body: CreateUserRequest,
+    ): UserDto
 }

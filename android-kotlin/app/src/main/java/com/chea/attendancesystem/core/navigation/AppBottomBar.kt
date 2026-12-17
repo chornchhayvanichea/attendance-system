@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun AppBottomBar(
     currentRoute: String?,
+    tabs: List<BottomTab>,
     onTabSelected: (BottomTab) -> Unit
 ) {
     Column(
@@ -25,7 +26,7 @@ fun AppBottomBar(
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE6ECEC)))
         Row(Modifier.fillMaxWidth()) {
-            BottomTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 val selected = currentRoute == tab.route.route
                 Column(
                     modifier = Modifier

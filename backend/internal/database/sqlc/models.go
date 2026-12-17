@@ -62,6 +62,14 @@ type Class struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type Student struct {
+	ID        pgtype.UUID
+	FullName  string
+	ClassID   pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
 type User struct {
 	ID           pgtype.UUID
 	Username     string

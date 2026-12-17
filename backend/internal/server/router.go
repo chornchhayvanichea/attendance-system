@@ -10,6 +10,7 @@ import (
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/apperr"
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/config"
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/httpx"
+	"github.com/chornchhayvanichea/attendance-system/internal/student"
 	"github.com/chornchhayvanichea/attendance-system/internal/user"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -27,10 +28,12 @@ func Router(pool *pgxpool.Pool) chi.Router {
 	userSvc := user.NewUserService(queries)
 	authSvc := auth.NewAuthService(queries, cfg.JWTSecret)
 	classSvc := class.NewService(queries)
+	studentSvc := student.NewService(queries)
 
 	userH := user.NewHandler(userSvc)
 	authH := auth.NewHandler(authSvc)
 	classH := class.NewHandler(classSvc)
+	studentH := student.NewHandler(studentSvc)
 
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
@@ -44,21 +47,27 @@ func Router(pool *pgxpool.Pool) chi.Router {
 		})
 	})
 
-	// dev only, not in MVP
-	r.Post("/register", authH.Register)
-
 	r.Post("/auth/login", authH.Login)
 
 	r.Group(func(r chi.Router) {
 		r.Use(auth.RequireAuth(cfg.JWTSecret))
-		// dev only, not in MVP
-		r.Get("/users", userH.GetAll)
+		//admin + teacher
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireRole("admin", "teacher"))
+			r.Get("/classes", classH.List)
+			r.Get("/classes/{id}", classH.Get)
+		})
 
-		r.Get("/classes", classH.List)
-		r.Post("/classes", classH.Create)
-		r.Get("/classes/{id}", classH.Get)
-		r.Put("/classes/{id}", classH.Update)
-		r.Delete("/classes/{id}", classH.Delete)
+		// admin only
+		r.Group(func(r chi.Router) {
+			r.Use(auth.RequireRole("admin"))
+			r.Post("/users", authH.Register)
+			r.Get("/users", userH.GetAll)
+			r.Post("/classes", classH.Create)
+			r.Put("/classes/{id}", classH.Update)
+			r.Delete("/classes/{id}", classH.Delete)
+			r.Post("/students", studentH.Create)
+		})
 	})
 	return r
 }

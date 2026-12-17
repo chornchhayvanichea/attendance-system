@@ -154,17 +154,6 @@ fun ClassesScreen(
             }
             Spacer(Modifier.height(8.dp))
             Text("Friday, 27 November 2026", fontSize = 11.sp, color = AppTextSecondary)
-            if (isAdmin) {
-                Spacer(Modifier.height(16.dp))
-                AppButton(
-                    text = "Add class",
-                    onClick = {
-                        vm.clearAction()
-                        editing = null
-                        showForm = true
-                    }
-                )
-            }
         }
         AppDivider()
 

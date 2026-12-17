@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/chornchhayvanichea/attendance-system/internal/platform/apperr"
@@ -26,6 +27,23 @@ func RequireAuth(secret []byte) func(http.Handler) http.Handler {
 			}
 			ctx := context.WithValue(r.Context(), ctxKey{}, claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+func RequireRole(roles ...string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			claims := ClaimsFrom(r.Context())
+			if claims == nil {
+				httpx.WriteError(w, apperr.Unauthorized("unauthorized"))
+				return
+			}
+			if !slices.Contains(roles, claims.Role) {
+				httpx.WriteError(w, apperr.Forbidden("forbidden"))
+				return
+			}
+			next.ServeHTTP(w, r)
 		})
 	}
 }

@@ -12,7 +12,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
@@ -21,14 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chea.attendancesystem.core.util.UiState
 import org.koin.compose.viewmodel.koinViewModel
 
-
 @Composable
-fun LoginScreen(onLoggedIn: () -> Unit, onRegisterClick: () ->Unit) {
+fun LoginScreen(onLoggedIn: () -> Unit) {
     val vm: AuthViewModel = koinViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val error = (state as? UiState.Error)?.message
@@ -138,46 +135,5 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegisterClick: () ->Unit) {
                 color = Color(0xFFB3261E)
             )
         }
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedButton(
-            onClick = {
-                onRegisterClick()
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(0.dp)
-        ) {
-            Text(
-                text = "Register",
-                fontSize = 13.sp,
-                color = Color(0xFF126F78)
-            )
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "Don't have an account? ",
-                fontSize = 12.sp,
-                color = Color.Gray
-            )
-
-            Text(
-                text = "Register",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF126F78),
-                modifier = Modifier.clickable {
-                    onRegisterClick()
-                }
-            )
-        }
-
-
     }
 }

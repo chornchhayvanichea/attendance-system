@@ -23,3 +23,23 @@ data class UserDto(
     @SerializedName("full_name") val fullName: String,
     val role: String
 )
+
+data class StudentRequest(
+    @SerializedName("full_name") val fullName: String,
+    @SerializedName("class_id") val classId: String
+)
+
+data class StudentDto(
+    val id: String,
+    @SerializedName("full_name") val fullName: String,
+    @SerializedName("class_id") val classId: String
+)
+
+data class CreateUserRequest(
+    val username: String,
+    val email: String,
+    val password: String,
+    @SerializedName("full_name") val fullName: String
+)
+
+
