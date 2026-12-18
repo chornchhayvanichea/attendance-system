@@ -22,6 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chea.attendancesystem.core.ui.components.AppButton
 import com.chea.attendancesystem.core.ui.components.AppDivider
@@ -43,6 +45,7 @@ fun ClassesScreen(
     val teachers by vm.teachers.collectAsStateWithLifecycle()
     val action by vm.action.collectAsStateWithLifecycle()
     val signedOut by vm.signedOut.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
 
     var showForm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<ClassDto?>(null) }

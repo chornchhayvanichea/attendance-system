@@ -46,24 +46,18 @@ class ManageViewModel(
 
     private var rosterClassId: String? = null
 
-    init {
+    fun refresh() {
         viewModelScope.launch {
             val admin = authRepository.currentRole() == "admin"
             _isAdmin.value = admin
-            if (admin) {
-                loadClasses()
-                loadUsers()
-            } else {
+            if (!admin) {
                 _classes.value = UiState.Success(emptyList())
                 _users.value = UiState.Success(emptyList())
+                return@launch
             }
-        }
-    }
-
-    fun refresh() {
-        viewModelScope.launch {
             loadClasses()
             loadUsers()
+            rosterClassId?.let { loadStudentsInternal(it) }
         }
     }
 

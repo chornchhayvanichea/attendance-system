@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chea.attendancesystem.core.ui.components.AppButton
 import com.chea.attendancesystem.core.ui.components.AppDivider
@@ -38,6 +40,7 @@ fun ReportsScreen(
     val selectedClassId by vm.selectedClassId.collectAsStateWithLifecycle()
     val selectedRange by vm.selectedRange.collectAsStateWithLifecycle()
     val reportState by vm.report.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
 
     Column(
         modifier = Modifier

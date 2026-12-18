@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chea.attendancesystem.core.ui.components.AppButton
 import com.chea.attendancesystem.core.ui.components.AppDivider
@@ -53,6 +55,7 @@ fun ManageScreen(vm: ManageViewModel = koinViewModel()) {
     val studentAction by vm.studentAction.collectAsStateWithLifecycle()
     val usersState by vm.users.collectAsStateWithLifecycle()
     val userAction by vm.userAction.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
 
     if (isAdmin != true) {
         Box(

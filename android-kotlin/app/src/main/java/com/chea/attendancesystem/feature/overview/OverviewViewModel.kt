@@ -18,11 +18,8 @@ class OverviewViewModel(
     private val _state = MutableStateFlow<UiState<List<OverviewClassDto>>>(UiState.Loading)
     val state = _state.asStateFlow()
 
-    val today: String = LocalDate.now().toString()
-
-    init {
-        load()
-    }
+    val today: String
+        get() = LocalDate.now().toString()
 
     fun refresh() {
         load()

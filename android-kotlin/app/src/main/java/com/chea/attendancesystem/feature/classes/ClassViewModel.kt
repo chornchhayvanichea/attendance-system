@@ -29,16 +29,12 @@ class ClassesViewModel(
     private val _signedOut = MutableStateFlow(false)
     val signedOut = _signedOut.asStateFlow()
 
-    init {
+    fun refresh() {
         viewModelScope.launch {
             _isAdmin.value = authRepository.currentRole() == "admin"
             load()
             if (_isAdmin.value) loadTeachers()
         }
-    }
-
-    fun refresh() {
-        viewModelScope.launch { load() }
     }
 
     fun save(editingId: String?, name: String, grade: String, teacherId: String?) {

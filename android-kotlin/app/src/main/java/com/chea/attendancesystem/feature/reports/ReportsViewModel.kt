@@ -37,7 +37,7 @@ class ReportsViewModel(
     private val _report = MutableStateFlow<UiState<AttendanceReportDto>>(UiState.Loading)
     val report = _report.asStateFlow()
 
-    init {
+    fun refresh() {
         viewModelScope.launch { loadClasses() }
     }
 
